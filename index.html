@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generator Label Pengiriman</title>
+  <!-- Library untuk generate & simpan file PDF secara otomatis -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Tautkan stylesheet CSS -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <div class="app-header">
+    <h1>Generator Label Pengiriman</h1>
+    <p class="sub">Ukuran 4x6 Inch dengan Font Microsoft Sans Serif.</p>
+  </div>
+
+  <div class="layout">
+    <!-- PANEL KIRI: FORM HEADER & DEFAULT -->
+    <div class="card">
+      <h2>1. Header Label</h2>
+      <div class="field">
+        <label for="fromAddr">Data Pengirim (FROM)</label>
+        <textarea id="fromAddr" rows="3">CFL DISTRIBUTION INC.
+17777 CENTER COURT DR SUITE 600
+CERRITOS, CA 90703
+UNITED STATES</textarea>
+      </div>
+      <div class="field">
+        <label for="toAddr">Data Penerima (TO)</label>
+        <textarea id="toAddr" rows="3">Bellevue Distribution Center
+1100 Ft Crook Rd. North
+Bellevue NE 68005</textarea>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="po">PO #</label>
+          <input id="po" value="81009302">
+        </div>
+        <div class="field">
+          <label for="totalCarton">Total Carton</label>
+          <input id="totalCarton" type="number" min="0" value="5" onchange="syncRows()">
+        </div>
+      </div>
+      <div class="field">
+        <label for="printDate">Print Date</label>
+        <input id="printDate" type="date">
+      </div>
+
+      <hr class="divider">
+
+      <h2>2. Preset Input Item</h2>
+      <div class="mode-switch">
+        <button id="btnSingle" onclick="switchMode('single')">Single Size</button>
+        <button id="btnMix" class="active" onclick="switchMode('mix')">Mixed Size</button>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="style">Style</label>
+          <input id="style" value="RA1263">
+        </div>
+        <div class="field">
+          <label for="colorCode">Color Code</label>
+          <input id="colorCode" value="79819">
+        </div>
+      </div>
+
+      <!-- Mode Single Input -->
+      <div id="singleFields" style="display:none;">
+        <div class="row2">
+          <div class="field">
+            <label for="sizeSingle">Size</label>
+            <input id="sizeSingle" value="MD">
+          </div>
+          <div class="field">
+            <label for="qtySingle">QTY per Carton</label>
+            <input id="qtySingle" type="number" value="36">
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Mix Input -->
+      <div id="mixFields">
+        <div class="field">
+          <label for="mixBreakdown">Mix Size Breakdown</label>
+          <input id="mixBreakdown" value="(SM/6, XL/6, XXL/4, MD/5, LG/8)">
+        </div>
+        <div class="field">
+          <label for="qtyMix">Total QTY Mix</label>
+          <input id="qtyMix" type="number" value="16">
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:12px;">
+        <label for="cartonTarget">Terapkan ke Carton #</label>
+        <input id="cartonTarget" value="Semua" placeholder="Contoh: Semua, 1-3, atau 1,4,5">
+        <small style="font-size:10.5px; color:#666;">Isi 'Semua', '1-3' (rentang), atau '1,3,5' (nomor spesifik)</small>
+      </div>
+
+      <button class="btn btn-secondary" style="width:100%; margin-top:5px;" onclick="applyPresetToTarget()">Terapkan Preset ke Carton Pilihan</button>
+      
+      <hr class="divider">
+      <button class="btn btn-primary" onclick="generateLabels()">Generate / Refresh Label</button>
+    </div>
+
+    <!-- PANEL TENGAH: PREVIEW -->
+    <div>
+      <div class="toolbar">
+        <span class="count" id="countLabel">0 Label dibuat</span>
+        <label style="font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="borderToggle" onchange="toggleBorder()"> Garis Tepi
+        </label>
+        <div class="toolbar-actions">
+          <button class="btn btn-secondary" onclick="window.print()">🖨️ Cetak</button>
+          <button class="btn btn-success" onclick="openSavePdfModal()">💾 Simpan PDF</button>
+        </div>
+      </div>
+      <div class="preview-wrap" id="preview"></div>
+    </div>
+
+    <!-- PANEL KANAN: TABEL CARTON -->
+    <div class="card" id="carton-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
+        <h2 style="margin:0;">3. Detail per Carton</h2>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="addCartonRow()">+ Tambah Carton</button>
+          <button class="btn-danger" style="padding:4px 8px; font-size:11px;" onclick="clearAllCartons()">🗑️ Hapus Semua</button>
+        </div>
+      </div>
+      <p style="font-size:11px; color:#666; margin-top:-6px;">
+        Anda dapat mengubah isi carton, menambah, atau menghapus baris di bawah ini.
+      </p>
+
+      <div class="carton-table-wrap">
+        <table class="carton-table">
+          <thead>
+            <tr>
+              <th style="width:35px;">No</th>
+              <th>Detail Item (Size / Breakdown)</th>
+              <th style="width:65px;">QTY</th>
+              <th style="width:35px; text-align:center;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="cartonTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL OPSI SIMPAN PDF -->
+<div class="modal-overlay" id="pdfModal">
+  <div class="modal-card">
+    <h3>Simpan PDF Otomatis</h3>
+    <div class="modal-options">
+      <label>
+        <input type="radio" name="pdfSaveRange" value="all" checked onchange="togglePdfCustomInput()">
+        Simpan Semua Label (<span id="modalTotalPdfCount">0</span> Label)
+      </label>
+      <label>
+        <input type="radio" name="pdfSaveRange" value="custom" onchange="togglePdfCustomInput()">
+        Simpan Label Tertentu
+      </label>
+      <div id="pdfCustomBox" style="display:none; padding-left:24px;">
+        <input id="pdfRangeInput" type="text" placeholder="Contoh: 1-3 atau 1,4,5" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+        <small style="color:#666; font-size:11px; display:block; margin-top:3px;">Gunakan koma (1,3,5) atau tanda hubung (1-3).</small>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+      <button class="btn btn-secondary" onclick="closeSavePdfModal()">Batal</button>
+      <button class="btn btn-success" id="btnDownloadPdf" onclick="downloadPdfFile()">📥 Download File PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tautkan logika JavaScript -->
+<script src="script.js"></script>
+</body>
+</html>
