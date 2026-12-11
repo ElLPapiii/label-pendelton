@@ -1,181 +1,1669 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Generator Label Pengiriman</title>
-  <!-- Library untuk generate & simpan file PDF secara otomatis -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <!-- Tautkan stylesheet CSS -->
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<div class="app">
-  <div class="app-header">
-    <h1>Generator Label Pengiriman</h1>
-    <p class="sub">Ukuran 4x6 Inch dengan Font Microsoft Sans Serif.</p>
-  </div>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Label & Converter Packing List</title>
 
-  <div class="layout">
-    <!-- PANEL KIRI: FORM HEADER & DEFAULT -->
-    <div class="card">
-      <h2>1. Header Label</h2>
-      <div class="field">
-        <label for="fromAddr">Data Pengirim (FROM)</label>
-        <textarea id="fromAddr" rows="3">CFL DISTRIBUTION INC.
+    <!-- External Libraries & Dependencies -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --ink: #111;
+            --line: #111;
+            --paper: #fff;
+            --panel: #f4f5f7;
+            --accent: #2563eb;
+            --accent-dark: #1e4fce;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Styles Specific to Label Generator */
+        .label-generator-font {
+            font-family: "Microsoft Sans Serif", Arial, sans-serif;
+        }
+
+        .drag-over {
+            border-color: #2563eb !important;
+            background-color: #eff6ff !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Label Generator Component Styles */
+        .lbl-card {
+            background: var(--panel);
+            border-radius: 12px;
+            padding: 18px 18px 22px 18px;
+        }
+        .lbl-card h2 {
+            font-size: 14px;
+            margin: 0 0 10px 0;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            color: #333;
+            font-weight: 700;
+        }
+        .lbl-field { margin-bottom: 10px; }
+        .lbl-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 3px;
+            color: #333;
+        }
+        .lbl-field input, .lbl-field textarea, .lbl-field select {
+            width: 100%;
+            padding: 7px 8px;
+            border: 1px solid #c7cad1;
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: "Microsoft Sans Serif", Arial, sans-serif;
+            background: #fff;
+        }
+        .lbl-field textarea { resize: vertical; min-height: 52px; }
+        .lbl-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .lbl-divider { border: none; border-top: 1px solid #d7d9df; margin: 14px 0; }
+
+        .lbl-btn {
+            display: inline-block;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: none;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .lbl-btn-primary { background: var(--accent); color: #fff; width: 100%; font-size: 13px; }
+        .lbl-btn-primary:hover { background: var(--accent-dark); }
+        .lbl-btn-secondary { background: #fff; border: 1px solid #c7cad1; color: #222; }
+        .lbl-btn-secondary:hover { background: #f0f1f4; }
+        .lbl-btn-success { background: #16a34a; color: #fff; }
+        .lbl-btn-success:hover { background: #15803d; }
+        .lbl-btn-danger {
+            background: #ef4444;
+            color: #fff;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .lbl-btn-danger:hover { background: #dc2626; }
+
+        .lbl-mode-switch {
+            display: flex;
+            background: #e2e5ec;
+            padding: 3px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        .lbl-mode-switch button {
+            flex: 1;
+            padding: 6px;
+            border: none;
+            background: transparent;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+            color: #555;
+        }
+        .lbl-mode-switch button.active {
+            background: #fff;
+            color: var(--accent);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .lbl-preview-wrap {
+            background: #d9dbe0;
+            border-radius: 12px;
+            padding: 20px;
+            max-height: calc(100vh - 200px);
+            min-height: 300px;
+            overflow: auto;
+            width: 100%;
+        }
+        /* Zoom hanya di area preview (label asli untuk cetak/PDF tetap 4x6 inch) */
+        #preview { zoom: 0.8; }
+
+        /* Bar Pengirim & Penerima (klik untuk edit) */
+        .addr-bar {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px;
+            display: grid;
+            grid-template-columns: 1fr 1fr auto auto;
+            gap: 10px;
+            align-items: stretch;
+        }
+        .addr-box {
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 7px 10px;
+            cursor: pointer;
+            transition: border-color .15s, background-color .15s;
+            min-width: 0;
+        }
+        .addr-box:hover { border-color: var(--accent); background: #eff6ff; }
+        .addr-box .addr-cap { font-size: 10px; font-weight: 700; letter-spacing: .05em; color: #64748b; text-transform: uppercase; margin-bottom: 2px; }
+        .addr-box .addr-val {
+            font-size: 12px; line-height: 1.3; color: #0f172a; white-space: pre-line;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .addr-box .addr-val b { font-weight: 700; }
+        .zoom-ctl { display: inline-flex; align-items: center; gap: 2px; background: #fff; border: 1px solid #c7cad1; border-radius: 8px; padding: 2px; }
+        .zoom-ctl button { border: none; background: transparent; width: 26px; height: 26px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; color: #222; }
+        .zoom-ctl button:hover { background: #f0f1f4; }
+        .zoom-ctl .zoom-pct { font-size: 11px; font-weight: bold; min-width: 40px; text-align: center; }
+        @media (max-width: 900px) {
+            .addr-bar { grid-template-columns: 1fr 1fr; }
+        }
+
+        /* UKURAN LABEL 4x6 INCH & FONT MICROSOFT SANS SERIF */
+        .label-sheet {
+            background: var(--paper);
+            width: 4in;
+            height: 6in;
+            box-sizing: border-box;
+            margin: 0 auto 24px auto;
+            padding: 0.2in 0.25in;
+            border: none;
+            font-family: "Microsoft Sans Serif", Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 2px 6px rgba(0,0,0,.25);
+            page-break-after: always;
+        }
+        .label-sheet:last-child { margin-bottom: 0; }
+        
+        .label-grid { display: grid; grid-template-columns: 1fr 1fr; flex-shrink: 0; }
+        
+        .lbl-cell { padding: 2px 4px 6px 0; border-bottom: 1px solid var(--line); overflow: hidden; }
+        .lbl-cell.right { border-left: 1px solid var(--line); padding-left: 8px; }
+        
+        .lbl-cell.tall { height: 1.05in; } 
+        .lbl-title { font-size: 11px; font-weight: bold; margin: 0 0 2px 0; }
+        
+        .lbl-text-from { font-size: 12px; line-height: 1.2; margin: 0; }
+        .lbl-text-from-line { white-space: nowrap; display: block; transform-origin: left center; }
+        
+        .lbl-text-to {
+            font-size: 13px;
+            line-height: 1.22;
+            margin: 0;
+        }
+
+        .postal-row { padding: 5px 8px 4px 0; border-bottom: 1px solid var(--line); height: 1.02in; }
+        .postal-row .lbl-title { text-align: center; font-weight: normal; font-size: 12px; }
+        
+        .carrier-row { padding: 5px 8px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); height: 1.02in; }
+        .carrier-row div { font-size: 11px; margin-bottom: 1px; }
+        
+        .po-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2px 0;
+            border-bottom: 1px solid var(--line);
+            font-size: 14px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .item-block { padding: 8px 0 4px 0; font-size: 13px; font-weight: bold; flex-shrink: 0; }
+        .item-line-container { width: 100%; overflow: hidden; white-space: nowrap; }
+        .item-line-text { display: inline-block; white-space: nowrap; transform-origin: left center; }
+        
+        .item-block .qty { margin-top: 4px; font-size: 13px; }
+        .filler { flex: 1 1 auto; }
+        
+        .footer-row { 
+            border-top: 1px solid var(--line); 
+            border-bottom: 1px solid var(--line); 
+            padding: 4px 0; 
+            text-align: right; 
+            font-size: 11.5px; 
+            flex-shrink: 0; 
+        }
+        #preview.show-border .label-sheet { border: 1px solid var(--line); }
+
+        .carton-table-wrap {
+            max-height: calc(100vh - 250px);
+            min-height: 240px;
+            overflow: auto;
+            border-radius: 8px;
+            border: 1px solid #d7d9df;
+        }
+        table.carton-table { width: 100%; min-width: 560px; table-layout: fixed; border-collapse: collapse; font-size: 13px; background: #fff; }
+        table.carton-table th { position: sticky; top: 0; z-index: 1; background: #eef0f3; text-align: left; padding: 9px 8px; font-size: 11px; border-bottom: 1px solid #d7d9df; }
+        table.carton-table td { padding: 4px 5px; border-bottom: 1px solid #eceef1; }
+        table.carton-table input[type="text"], table.carton-table input[type="number"], table.carton-table input:not([type]) { width: 100%; padding: 7px 8px; border: 1px solid #c7cad1; border-radius: 5px; font-size: 13px; background: #fff; }
+        table.carton-table input:focus { outline: 2px solid #93b4f8; border-color: var(--accent); }
+        table.carton-table input.in-size { min-width: 0; }
+
+        .empty-msg { text-align: center; padding: 40px 20px; color: #777; font-size: 14px; }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            width: 400px;
+            max-width: 90%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .modal-card.wide { width: 620px; max-height: 90vh; overflow: auto; }
+
+        /* Print Media Styles (fallback bila user menekan Ctrl+P) */
+        @media print {
+            @page { size: 4in 6in; margin: 0; }
+            html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; min-height: 0 !important; display: block !important; }
+            #preview { zoom: 1 !important; }
+            body * { visibility: hidden !important; }
+            #preview, #preview * { visibility: visible !important; }
+            #preview { position: absolute !important; left: 0; top: 0; width: 4in !important; background: #fff !important; padding: 0 !important; margin: 0 !important; max-height: none !important; overflow: visible !important; border-radius: 0 !important; }
+            .label-sheet { border: none !important; width: 4in !important; height: 6in !important; box-shadow: none !important; margin: 0 !important; break-after: page; page-break-after: always; }
+            .label-sheet:last-child { break-after: auto; page-break-after: auto; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- NAVIGATION / HEADER UTAMA -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between py-3 gap-3">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-blue-600 rounded-lg shadow flex items-center justify-center shrink-0">
+                        <i data-lucide="layers" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold tracking-tight leading-none text-white">Label Pendelton Beta Tes</h1>
+                                           </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex bg-slate-800 p-1 rounded-xl gap-1">
+                    <button id="navBtnConverter" onclick="switchMainTab('converter')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white shadow-sm">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span>1. Packing List Converter</span>
+                    </button>
+                    <button id="navBtnGenerator" onclick="switchMainTab('generator')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50">
+                        <i data-lucide="qr-code" class="w-4 h-4"></i>
+                        <span>2. Generator Label</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENT WRAPPER -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================== -->
+        <!-- MODUL 1: PACKING LIST CONVERTER           -->
+        <!-- ========================================== -->
+        <section id="converterModule" class="space-y-6">
+            <!-- File Upload Dropzone -->
+            <div id="dropZone" class="bg-white border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-8 text-center transition-all cursor-pointer shadow-sm relative group">
+                <input type="file" id="fileInput" accept=".xlsx, .xls" multiple class="hidden" />
+                <div class="max-w-md mx-auto space-y-3 pointer-events-none">
+                    <div class="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl mx-auto flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-slate-800">Klik atau Drag & Drop Packing List</p>
+                        <p class="text-xs text-slate-500 mt-1">Upload Packing list 1 Atau Lebih</p>
+                    </div>
+                    <div id="fileCountBadge" class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-medium">
+                        <i data-lucide="files" class="w-3.5 h-3.5"></i>
+                        <span id="fileNameDisplay">Belum ada file diunggah</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- List Uploaded Files Indicator -->
+            <div id="uploadedFilesContainer" class="hidden bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-2">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="file-check" class="w-4 h-4 text-emerald-600"></i> Daftar PO (<span id="totalFilesText">0</span> PO)
+                    </span>
+                    <button id="btnClearFiles" class="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Reset File
+                    </button>
+                </div>
+                <div id="filesList" class="flex flex-wrap gap-2 pt-1 max-h-36 overflow-y-auto"></div>
+            </div>
+
+            <!-- Status & Progress Message -->
+            <div id="statusArea" class="hidden"></div>
+
+            <!-- Dashboard Results -->
+            <div id="resultSection" class="hidden space-y-6">
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+                        <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                            <i data-lucide="box" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">Total Karton</p>
+                            <p id="kpiTotalCartons" class="text-xl font-bold text-slate-900">0</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+                        <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                            <i data-lucide="layers" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">Total Qty Pcs</p>
+                            <p id="kpiTotalQty" class="text-xl font-bold text-slate-900">0</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+                        <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                            <i data-lucide="shuffle" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">Total Karton Mixed</p>
+                            <p id="kpiMixedCartons" class="text-xl font-bold text-slate-900">0</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+                        <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                            <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">Total PO</p>
+                            <p id="kpiTotalSheets" class="text-xl font-bold text-slate-900">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preview Toolbar & Action -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-200 bg-slate-50/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <!-- Tab List Sheet Output -->
+                        <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 max-w-full">
+                            <span class="text-xs font-bold text-slate-500 shrink-0">Sheet Output:</span>
+                            <div id="outputSheetTabsContainer" class="flex items-center gap-1.5 shrink-0"></div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                            <button id="btnExportToGenerator" onclick="exportCurrentSheetToGenerator()" class="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-blue-600/20 transition-all cursor-pointer">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                <span>Generator Label</span>
+                            </button>
+
+                            <button id="btnDownload" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Download DL_.xlsx</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Preview Table -->
+                    <div class="overflow-x-auto max-h-[450px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="sticky top-0 bg-slate-100 z-10">
+                                <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                                    <th class="py-3 px-4">CARTON</th>
+                                    <th class="py-3 px-4">OF CARTON</th>
+                                    <th class="py-3 px-4">PO</th>
+                                    <th class="py-3 px-4">STYLE</th>
+                                    <th class="py-3 px-4">COLOR CODE</th>
+                                    <th class="py-3 px-4">SIZE</th>
+                                    <th class="py-3 px-4 text-right">QTY</th>
+                                    <th class="py-3 px-4 text-center">PRINT DATE</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody" class="divide-y divide-slate-200 text-xs text-slate-700"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Footer Table Stats -->
+                    <div class="p-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex justify-between items-center">
+                        <span id="tableRowsCount">Menampilkan 0 baris</span>
+                        <span class="text-slate-500 font-medium">Output: <b>DL_.xlsx</b></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MODUL 2: GENERATOR LABEL PENGIRIMAN        -->
+        <!-- ========================================== -->
+        <section id="generatorModule" class="hidden label-generator-font">
+            <div class="mb-4">
+                <h2 class="text-xl font-bold text-slate-900">Generator Label</h2>
+                
+            </div>
+
+            <!-- INTEGRATION BANNER / SELECTOR -->
+            <div class="mb-4 p-3 bg-blue-50/80 border border-blue-200 rounded-xl flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="p-2 bg-blue-600 text-white rounded-lg shrink-0">
+                        <i data-lucide="file-input" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-blue-950 uppercase tracking-wider">Data Converter</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <select id="selectConverterSheet" class="h-10 w-full md:w-[340px] text-xs bg-white border border-blue-300 rounded-lg px-3 font-medium focus:ring-2 focus:ring-blue-500 outline-none text-slate-800">
+                        <option value="">-- Belum Ada Data Converter --</option>
+                    </select>
+                    <button onclick="pullDataFromConverter()" class="lbl-btn lbl-btn-primary shrink-0 inline-flex items-center justify-center gap-1.5 h-10 px-4 text-xs shadow-sm whitespace-nowrap" style="width:auto;">
+                        <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                        <span>Tarik Data</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- BAR DATA PENGIRIM, PENERIMA & TANGGAL (klik untuk edit) -->
+            <div class="addr-bar mb-4">
+                <div class="addr-box" onclick="openAddrModal('fromAddr')" title="Klik untuk edit data pengirim">
+                    <div class="addr-cap">Pengirim (FROM) · klik untuk edit</div>
+                    <div class="addr-val" id="sumFrom"></div>
+                </div>
+                <div class="addr-box" onclick="openAddrModal('toAddr')" title="Klik untuk edit data penerima">
+                    <div class="addr-cap">Penerima (TO) · klik untuk edit</div>
+                    <div class="addr-val" id="sumTo"></div>
+                </div>
+                <div class="addr-box" onclick="openAddrModal('printDate')" title="Klik untuk edit tanggal cetak" style="min-width:110px;">
+                    <div class="addr-cap">Print Date</div>
+                    <div class="addr-val" id="sumDate" style="font-weight:700;"></div>
+                </div>
+                <button class="lbl-btn lbl-btn-primary" style="width:auto; padding:0 16px;" onclick="openAddrModal('fromAddr')">✏️ Edit Address</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+                <!-- KOLOM 1: PREVIEW LABEL (lebih besar) -->
+                <div class="lg:col-span-5 lg:sticky lg:top-20">
+                    <div class="flex justify-between items-center mb-2 gap-2 flex-wrap">
+                        <span class="text-xs font-bold text-slate-700" id="countLabel">0 Label dibuat</span>
+                        <label class="text-xs flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="borderToggle" onchange="toggleBorder()"> Garis Tepi
+                        </label>
+                        <div class="zoom-ctl" title="Perbesar / perkecil preview">
+                            <button onclick="changePreviewZoom(-0.1)">−</button>
+                            <span class="zoom-pct" id="zoomPct">80%</span>
+                            <button onclick="changePreviewZoom(0.1)">+</button>
+                            <button onclick="fitPreviewZoom(true)" style="width:auto; padding:0 7px; font-size:11px;">Pas</button>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button class="lbl-btn lbl-btn-secondary" onclick="printLabels()">🖨️ Cetak</button>
+                            <button class="lbl-btn lbl-btn-success" onclick="openSavePdfModal()">💾 Simpan PDF</button>
+                        </div>
+                    </div>
+                    <div class="lbl-preview-wrap" id="previewWrap"><div id="preview"></div></div>
+                </div>
+
+                <!-- KOLOM 2: TABEL DETAIL CARTON (lebar, tanpa geser) -->
+                <div class="lg:col-span-7 lbl-card shadow-sm" id="carton-card">
+                    <div class="flex justify-between items-center mb-2 gap-2">
+                        <h2 class="m-0">Detail per Carton</h2>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-3">
+                        Edit Label
+                    </p>
+
+                    <div class="carton-table-wrap">
+                        <table class="carton-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:38px; text-align:center;">No</th>
+                                    <th style="width:100px;">PO</th>
+                                    <th style="width:110px;">Style</th>
+                                    <th style="width:84px;">Kode Color</th>
+                                    <th style="width:56px; text-align:center;">Mixed</th>
+                                    <th>Size</th>
+                                    <th style="width:80px;">QTY</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cartonTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL EDIT DATA PENGIRIM & PENERIMA -->
+    <div class="modal-overlay" id="addrModal" onclick="if(event.target===this) closeAddrModal()">
+        <div class="modal-card wide">
+            <h3 class="font-bold text-base mb-3">✏️ Edit Data Pengirim &amp; Penerima</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="lbl-field">
+                    <label>Data Pengirim (FROM)</label>
+                    <textarea id="fromAddr" rows="6" oninput="generateLabels()">CFL DISTRIBUTION INC.
 17777 CENTER COURT DR SUITE 600
 CERRITOS, CA 90703
 UNITED STATES</textarea>
-      </div>
-      <div class="field">
-        <label for="toAddr">Data Penerima (TO)</label>
-        <textarea id="toAddr" rows="3">Bellevue Distribution Center
+                </div>
+                <div class="lbl-field">
+                    <label>Data Penerima (TO)</label>
+                    <textarea id="toAddr" rows="6" oninput="generateLabels()">Bellevue Distribution Center
 1100 Ft Crook Rd. North
 Bellevue NE 68005</textarea>
-      </div>
-      <div class="row2">
-        <div class="field">
-          <label for="po">PO #</label>
-          <input id="po" value="81009302">
+                    <small style="font-size:10.5px; color:#666;">Baris pertama = nama penerima, baris berikutnya = alamat.</small>
+                </div>
+            </div>
+            <div class="lbl-field" style="max-width:220px;">
+                <label>Print Date</label>
+                <input id="printDate" type="date" onchange="generateLabels()">
+            </div>
+            <div class="flex justify-end gap-2 mt-2">
+                <button class="lbl-btn lbl-btn-primary" style="width:auto; padding:9px 22px;" onclick="closeAddrModal()">✔ Selesai</button>
+            </div>
         </div>
-        <div class="field">
-          <label for="totalCarton">Total Carton</label>
-          <input id="totalCarton" type="number" min="0" value="5" onchange="syncRows()">
-        </div>
-      </div>
-      <div class="field">
-        <label for="printDate">Print Date</label>
-        <input id="printDate" type="date">
-      </div>
-
-      <hr class="divider">
-
-      <h2>2. Preset Input Item</h2>
-      <div class="mode-switch">
-        <button id="btnSingle" onclick="switchMode('single')">Single Size</button>
-        <button id="btnMix" class="active" onclick="switchMode('mix')">Mixed Size</button>
-      </div>
-
-      <div class="row2">
-        <div class="field">
-          <label for="style">Style</label>
-          <input id="style" value="RA1263">
-        </div>
-        <div class="field">
-          <label for="colorCode">Color Code</label>
-          <input id="colorCode" value="79819">
-        </div>
-      </div>
-
-      <!-- Mode Single Input -->
-      <div id="singleFields" style="display:none;">
-        <div class="row2">
-          <div class="field">
-            <label for="sizeSingle">Size</label>
-            <input id="sizeSingle" value="MD">
-          </div>
-          <div class="field">
-            <label for="qtySingle">QTY per Carton</label>
-            <input id="qtySingle" type="number" value="36">
-          </div>
-        </div>
-      </div>
-
-      <!-- Mode Mix Input -->
-      <div id="mixFields">
-        <div class="field">
-          <label for="mixBreakdown">Mix Size Breakdown</label>
-          <input id="mixBreakdown" value="(SM/6, XL/6, XXL/4, MD/5, LG/8)">
-        </div>
-        <div class="field">
-          <label for="qtyMix">Total QTY Mix</label>
-          <input id="qtyMix" type="number" value="16">
-        </div>
-      </div>
-
-      <div class="field" style="margin-top:12px;">
-        <label for="cartonTarget">Terapkan ke Carton #</label>
-        <input id="cartonTarget" value="Semua" placeholder="Contoh: Semua, 1-3, atau 1,4,5">
-        <small style="font-size:10.5px; color:#666;">Isi 'Semua', '1-3' (rentang), atau '1,3,5' (nomor spesifik)</small>
-      </div>
-
-      <button class="btn btn-secondary" style="width:100%; margin-top:5px;" onclick="applyPresetToTarget()">Terapkan Preset ke Carton Pilihan</button>
-      
-      <hr class="divider">
-      <button class="btn btn-primary" onclick="generateLabels()">Generate / Refresh Label</button>
     </div>
 
-    <!-- PANEL TENGAH: PREVIEW -->
-    <div>
-      <div class="toolbar">
-        <span class="count" id="countLabel">0 Label dibuat</span>
-        <label style="font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;">
-          <input type="checkbox" id="borderToggle" onchange="toggleBorder()"> Garis Tepi
-        </label>
-        <div class="toolbar-actions">
-          <button class="btn btn-secondary" onclick="window.print()">🖨️ Cetak</button>
-          <button class="btn btn-success" onclick="openSavePdfModal()">💾 Simpan PDF</button>
+    <!-- MODAL OPSI SIMPAN PDF -->
+    <div class="modal-overlay" id="pdfModal">
+        <div class="modal-card">
+            <h3 class="font-bold text-base mb-3">Simpan PDF Otomatis</h3>
+            <div class="space-y-2.5 text-xs mb-4">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="pdfSaveRange" value="all" checked onchange="togglePdfCustomInput()">
+                    Simpan Semua Label (<span id="modalTotalPdfCount">0</span> Label)
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="pdfSaveRange" value="custom" onchange="togglePdfCustomInput()">
+                    Simpan Label Tertentu
+                </label>
+                <div id="pdfCustomBox" style="display:none;" class="pl-6 pt-1">
+                    <input id="pdfRangeInput" type="text" placeholder="Contoh: 1-3 atau 1,4,5" class="w-full p-1.5 border border-slate-300 rounded text-xs">
+                    <small class="text-slate-500 text-[10px] block mt-1">Gunakan koma (1,3,5) atau tanda hubung (1-3).</small>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button class="lbl-btn lbl-btn-secondary" onclick="closeSavePdfModal()">Batal</button>
+                <button class="lbl-btn lbl-btn-success" id="btnDownloadPdf" onclick="downloadPdfFile()">📥 Download PDF</button>
+            </div>
         </div>
-      </div>
-      <div class="preview-wrap" id="preview"></div>
     </div>
 
-    <!-- PANEL KANAN: TABEL CARTON -->
-    <div class="card" id="carton-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
-        <h2 style="margin:0;">3. Detail per Carton</h2>
-        <div style="display:flex; gap:6px;">
-          <button class="btn btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="addCartonRow()">+ Tambah Carton</button>
-          <button class="btn-danger" style="padding:4px 8px; font-size:11px;" onclick="clearAllCartons()">🗑️ Hapus Semua</button>
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 mt-auto py-3">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            &copy; 2026 Integrated Label Suite & Packing List Converter. All rights reserved.
         </div>
-      </div>
-      <p style="font-size:11px; color:#666; margin-top:-6px;">
-        Anda dapat mengubah isi carton, menambah, atau menghapus baris di bawah ini.
-      </p>
+    </footer>
 
-      <div class="carton-table-wrap">
-        <table class="carton-table">
-          <thead>
-            <tr>
-              <th style="width:35px;">No</th>
-              <th>Detail Item (Size / Breakdown)</th>
-              <th style="width:65px;">QTY</th>
-              <th style="width:35px; text-align:center;">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="cartonTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // ==========================================
+        // 0. TAB NAVIGATION & INTEGRATION LOGIC
+        // ==========================================
+        function switchMainTab(tab) {
+            const converterModule = document.getElementById('converterModule');
+            const generatorModule = document.getElementById('generatorModule');
+            const navBtnConverter = document.getElementById('navBtnConverter');
+            const navBtnGenerator = document.getElementById('navBtnGenerator');
 
-<!-- MODAL OPSI SIMPAN PDF -->
-<div class="modal-overlay" id="pdfModal">
-  <div class="modal-card">
-    <h3>Simpan PDF Otomatis</h3>
-    <div class="modal-options">
-      <label>
-        <input type="radio" name="pdfSaveRange" value="all" checked onchange="togglePdfCustomInput()">
-        Simpan Semua Label (<span id="modalTotalPdfCount">0</span> Label)
-      </label>
-      <label>
-        <input type="radio" name="pdfSaveRange" value="custom" onchange="togglePdfCustomInput()">
-        Simpan Label Tertentu
-      </label>
-      <div id="pdfCustomBox" style="display:none; padding-left:24px;">
-        <input id="pdfRangeInput" type="text" placeholder="Contoh: 1-3 atau 1,4,5" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
-        <small style="color:#666; font-size:11px; display:block; margin-top:3px;">Gunakan koma (1,3,5) atau tanda hubung (1-3).</small>
-      </div>
-    </div>
-    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-      <button class="btn btn-secondary" onclick="closeSavePdfModal()">Batal</button>
-      <button class="btn btn-success" id="btnDownloadPdf" onclick="downloadPdfFile()">📥 Download File PDF</button>
-    </div>
-  </div>
-</div>
+            if (tab === 'converter') {
+                converterModule.classList.remove('hidden');
+                generatorModule.classList.add('hidden');
+                
+                navBtnConverter.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white shadow-sm";
+                navBtnGenerator.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50";
+            } else {
+                converterModule.classList.add('hidden');
+                generatorModule.classList.remove('hidden');
 
-<!-- Tautkan logika JavaScript -->
-<script src="script.js"></script>
+                navBtnGenerator.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white shadow-sm";
+                navBtnConverter.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50";
+
+                updateConverterSheetDropdown();
+                setTimeout(() => { fitPreviewZoom(); autoFitText(); }, 60);
+            }
+        }
+
+        // Kelompokkan SEMUA karton (solid + mixed) berdasarkan PO, urut nomor carton
+        function buildPoGroups() {
+            const groups = new Map();
+            Object.keys(combinedWorkbookData).forEach(sheetName => {
+                (combinedWorkbookData[sheetName] || []).forEach(row => {
+                    const po = String(row["PO"] || "").trim() || "-";
+                    if (!groups.has(po)) groups.set(po, []);
+                    groups.get(po).push(row);
+                });
+            });
+            const sortedPOs = Array.from(groups.keys()).sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
+            const result = {};
+            sortedPOs.forEach(po => {
+                result[po] = groups.get(po).slice().sort((r1, r2) => {
+                    const c1 = parseInt(r1["CARTON"]) || 0, c2 = parseInt(r2["CARTON"]) || 0;
+                    if (c1 !== c2) return c1 - c2;
+                    return String(r1["STYLE"] || "").localeCompare(String(r2["STYLE"] || ""));
+                });
+            });
+            return result;
+        }
+
+        // Update Dropdown Pilihan di Generator Label (per PO utuh, termasuk Mixed)
+        function updateConverterSheetDropdown() {
+            const select = document.getElementById('selectConverterSheet');
+            if (!select) return;
+
+            select.innerHTML = "";
+            const sheetNames = Object.keys(combinedWorkbookData);
+
+            if (sheetNames.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = "";
+                opt.textContent = "-- Belum Ada Data Converter --";
+                select.appendChild(opt);
+                return;
+            }
+
+            const groups = buildPoGroups();
+            const poKeys = Object.keys(groups);
+            const isMixedRow = r => String(r["SIZE"] || "").startsWith("(");
+
+            const grpPO = select;
+            if (poKeys.length > 1) {
+                const total = poKeys.reduce((n, k) => n + groups[k].length, 0);
+                const optAll = document.createElement('option');
+                optAll.value = "ALL";
+                optAll.textContent = `SEMUA PO (${poKeys.length} PO, ${total} karton)`;
+                grpPO.appendChild(optAll);
+            }
+            poKeys.forEach(po => {
+                const rows = groups[po];
+                const mixed = rows.filter(isMixedRow).length;
+                const opt = document.createElement('option');
+                opt.value = "PO::" + po;
+                opt.textContent = `PO ${po} - ${rows.length} karton (mixed ${mixed})`;
+                grpPO.appendChild(opt);
+            });
+            // Default: PO dari sheet yang sedang dipilih di converter
+            const curRows = combinedWorkbookData[currentPreviewSheet];
+            if (curRows && curRows.length && currentPreviewSheet !== "2.MIXED") {
+                const want = "PO::" + String(curRows[0]["PO"]);
+                if (Array.from(select.options).some(o => o.value === want)) select.value = want;
+            }
+        }
+
+        // Action: Tarik Data Dari Dropdown Pilihan di Generator Label
+        function pullDataFromConverter() {
+            const select = document.getElementById('selectConverterSheet');
+            const key = select ? select.value : "";
+
+            if (!key || Object.keys(combinedWorkbookData).length === 0) {
+                alert("Silakan upload file Excel di modul Packing List Converter terlebih dahulu!");
+                return;
+            }
+            applySheetToGenerator(key);
+        }
+
+        // Kirim dari Converter ke Generator (otomatis dikelompokkan per PO, mixed ikut menyatu)
+        function exportCurrentSheetToGenerator() {
+            const rows = combinedWorkbookData[currentPreviewSheet];
+            if (!currentPreviewSheet || !rows || rows.length === 0) {
+                alert("Tidak ada data sheet yang dapat dikirim!");
+                return;
+            }
+
+            let key;
+            if (currentPreviewSheet === "2.MIXED") {
+                // Sheet Mixed berisi banyak PO -> kirim semua PO, tersusun per PO
+                key = Object.keys(buildPoGroups()).length > 1 ? "ALL" : "PO::" + String(rows[0]["PO"]);
+            } else {
+                key = "PO::" + String(rows[0]["PO"]);
+            }
+
+            if (applySheetToGenerator(key)) {
+                const select = document.getElementById('selectConverterSheet');
+                switchMainTab('generator');
+                if (select) select.value = key;
+            }
+        }
+
+        // Core logic: terapkan data (per PO / semua PO / sheet asli) ke Generator Label
+        function applySheetToGenerator(key) {
+            let sheetRows = [];
+            let labelName = key;
+
+            if (key === "ALL") {
+                const groups = buildPoGroups();
+                Object.keys(groups).forEach(po => { sheetRows = sheetRows.concat(groups[po]); });
+                labelName = "Semua PO";
+            } else if (key.startsWith("PO::")) {
+                const po = key.substring(4);
+                sheetRows = buildPoGroups()[po] || [];
+                labelName = "PO " + po;
+            } else {
+                sheetRows = combinedWorkbookData[key] || [];
+                labelName = 'Sheet "' + key + '"';
+            }
+
+            if (!sheetRows || sheetRows.length === 0) {
+                alert("Data tidak ditemukan!");
+                return false;
+            }
+
+            cartonData = sheetRows.map(row => {
+                const sizeStr = String(row["SIZE"] || "");
+                return {
+                    po: String(row["PO"] || ""),
+                    cartonNo: row["CARTON"],
+                    ofCarton: row["OF CARTON"],
+                    style: String(row["STYLE"] || ""),
+                    color: String(row["COLOR CODE"] || ""),
+                    mixed: sizeStr.startsWith("("),
+                    size: sizeStr,
+                    qty: row["QTY"] || "0"
+                };
+            });
+
+            renderCartonTable();
+            generateLabels();
+
+            const poCount = new Set(cartonData.map(c => c.po)).size;
+            const mixedCount = cartonData.filter(c => c.mixed).length;
+            alert(`Berhasil menarik ${cartonData.length} karton (${poCount} PO, termasuk ${mixedCount} mixed) dari ${labelName} ke Generator Label!`);
+            return true;
+        }
+
+        // ==========================================
+        // 1. CONVERT PACKING LIST LOGIC
+        // ==========================================
+        let uploadedFilesList = [];
+        let combinedWorkbookData = {};
+        let currentPreviewSheet = "";
+
+        lucide.createIcons();
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const uploadedFilesContainer = document.getElementById('uploadedFilesContainer');
+        const filesList = document.getElementById('filesList');
+        const totalFilesText = document.getElementById('totalFilesText');
+        const btnClearFiles = document.getElementById('btnClearFiles');
+        const statusArea = document.getElementById('statusArea');
+        const resultSection = document.getElementById('resultSection');
+        const outputSheetTabsContainer = document.getElementById('outputSheetTabsContainer');
+        const tableBody = document.getElementById('tableBody');
+        const btnDownload = document.getElementById('btnDownload');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.add('drag-over');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.remove('drag-over');
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            if (dt.files.length > 0) {
+                handleMultipleFilesUpload(Array.from(dt.files));
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleMultipleFilesUpload(Array.from(e.target.files));
+            }
+        });
+
+        btnClearFiles.addEventListener('click', resetAllData);
+        btnDownload.addEventListener('click', executeDownloadExcel);
+
+        function parseColorCode(val) {
+            if (!val) return "";
+            const strVal = String(val).trim();
+            const match = strVal.match(/^\d+/);
+            return match ? match[0] : strVal;
+        }
+
+        function getFormattedDateWithSlash() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}/${mm}/${dd}`;
+        }
+
+        function resetAllData() {
+            uploadedFilesList = [];
+            combinedWorkbookData = {};
+            currentPreviewSheet = "";
+            fileInput.value = "";
+            fileNameDisplay.textContent = "Belum ada file diunggah";
+            uploadedFilesContainer.classList.add('hidden');
+            resultSection.classList.add('hidden');
+            hideStatus();
+        }
+
+        async function handleMultipleFilesUpload(files) {
+            const validFiles = files.filter(f => f.name.endsWith('.xlsx') || f.name.endsWith('.xls'));
+            
+            if (validFiles.length === 0) {
+                showStatus('error', 'Silakan pilih file Excel berformat .xlsx atau .xls!');
+                return;
+            }
+
+            uploadedFilesList = validFiles;
+            fileNameDisplay.textContent = `${uploadedFilesList.length} file dipilih`;
+            renderUploadedFilesList();
+            showStatus('loading', `Membaca dan memproses ${uploadedFilesList.length} file Excel...`);
+
+            combinedWorkbookData = { "2.MIXED": [] };
+            const currentDateStr = getFormattedDateWithSlash();
+
+            try {
+                for (let i = 0; i < uploadedFilesList.length; i++) {
+                    await parseSingleExcelFile(uploadedFilesList[i], currentDateStr);
+                }
+
+                if (combinedWorkbookData["2.MIXED"].length === 0) {
+                    delete combinedWorkbookData["2.MIXED"];
+                }
+
+                if (Object.keys(combinedWorkbookData).length === 0) {
+                    showStatus('error', 'Tidak ada data karton valid yang ditemukan dari file yang diunggah.');
+                    return;
+                }
+
+                hideStatus();
+                renderDashboardStats();
+                currentPreviewSheet = Object.keys(combinedWorkbookData)[0];
+                renderOutputSheetTabs();
+                switchOutputPreviewSheet(currentPreviewSheet);
+                updateConverterSheetDropdown();
+                resultSection.classList.remove('hidden');
+                lucide.createIcons();
+
+            } catch (err) {
+                console.error("Error batch conversion:", err);
+                showStatus('error', 'Terjadi kesalahan saat memproses file Excel: ' + err.message);
+            }
+        }
+
+        function renderUploadedFilesList() {
+            filesList.innerHTML = "";
+            totalFilesText.textContent = uploadedFilesList.length;
+
+            uploadedFilesList.forEach((file) => {
+                const badge = document.createElement('div');
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-700";
+                badge.innerHTML = `<i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-blue-600"></i> ${file.name}`;
+                filesList.appendChild(badge);
+            });
+
+            uploadedFilesContainer.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function parseSingleExcelFile(file, printDateStr) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+
+                        if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                            resolve(); return;
+                        }
+
+                        let targetSheetName = workbook.SheetNames.find(name => name.toLowerCase().trim() === 'master');
+                        if (!targetSheetName) targetSheetName = workbook.SheetNames[0];
+
+                        const worksheet = workbook.Sheets[targetSheetName];
+                        if (!worksheet) { resolve(); return; }
+
+                        const rawJson = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+                        if (!rawJson || rawJson.length === 0) { resolve(); return; }
+
+                        let poNo = "";
+                        let style = "";
+                        let fileTotalCartons = 0;
+
+                        for (let r = 0; r < Math.min(15, rawJson.length); r++) {
+                            const row = rawJson[r];
+                            for (let c = 0; c < row.length; c++) {
+                                const cellStr = String(row[c] || "").toUpperCase().trim();
+                                if (cellStr.includes("PO NO.")) {
+                                    poNo = String(row[c + 3] || row[c + 2] || row[c + 1] || "").trim();
+                                } else if (cellStr.includes("STYLE")) {
+                                    style = String(row[c + 3] || row[c + 2] || row[c + 1] || "").trim();
+                                } else if (cellStr.includes("TOTAL CTN") || cellStr.includes("TOTAL CARTON")) {
+                                    const val = parseInt(row[c + 1] || row[c + 2] || 0);
+                                    if (!isNaN(val) && val > 0) fileTotalCartons = Math.max(fileTotalCartons, val);
+                                }
+                            }
+                        }
+
+                        if (!poNo) {
+                            const matchPO = file.name.match(/\d{7,8}/);
+                            poNo = matchPO ? matchPO[0] : "82005755";
+                        }
+                        if (!style) style = "STYLE";
+
+                        let headerRowIdx = -1;
+                        for (let r = 0; r < Math.min(20, rawJson.length); r++) {
+                            const rowVals = rawJson[r].map(v => String(v).toUpperCase().trim());
+                            if (rowVals.some(v => v.includes("CARTON NUMBER") || v.includes("COLOR"))) {
+                                headerRowIdx = r; break;
+                            }
+                        }
+                        if (headerRowIdx === -1) headerRowIdx = 10;
+
+                        const knownSizes = ["XS", "SM", "MD", "LG", "XL", "XXL", "S", "M", "L"];
+                        const sizeColMap = {};
+
+                        [headerRowIdx, headerRowIdx + 1].forEach(rIdx => {
+                            if (rIdx < rawJson.length) {
+                                rawJson[rIdx].forEach((colVal, colIdx) => {
+                                    const sizeKey = String(colVal || "").trim().toUpperCase();
+                                    if (knownSizes.includes(sizeKey)) {
+                                        sizeColMap[sizeKey] = colIdx;
+                                    }
+                                });
+                            }
+                        });
+
+                        for (let r = headerRowIdx + 2; r < rawJson.length; r++) {
+                            const row = rawJson[r];
+                            if (!row || row.length === 0) continue;
+                            const ctnStart = parseInt(String(row[0] || "").trim());
+                            let ctnEnd = parseInt(String(row[2] || "").trim());
+                            if (!isNaN(ctnStart)) {
+                                if (isNaN(ctnEnd)) ctnEnd = ctnStart;
+                                if (ctnEnd > fileTotalCartons) fileTotalCartons = ctnEnd;
+                            }
+                        }
+
+                        let currentColor = "";
+                        const solidRows = [];
+
+                        for (let r = headerRowIdx + 2; r < rawJson.length; r++) {
+                            const row = rawJson[r];
+                            if (!row || row.length === 0) continue;
+
+                            const col1 = String(row[0] || "").trim();
+                            const col3 = String(row[2] || "").trim();
+                            const colorVal = String(row[3] || "").trim();
+
+                            if (colorVal !== "" && isNaN(Number(colorVal))) {
+                                currentColor = parseColorCode(colorVal);
+                            }
+
+                            const ctnStart = parseInt(col1);
+                            let ctnEnd = parseInt(col3);
+
+                            if (isNaN(ctnStart)) continue;
+                            if (isNaN(ctnEnd)) ctnEnd = ctnStart;
+
+                            const sizeCounts = {};
+                            Object.keys(sizeColMap).forEach(szKey => {
+                                const colIdx = sizeColMap[szKey];
+                                const cntVal = parseInt(row[colIdx]);
+                                if (!isNaN(cntVal) && cntVal > 0) sizeCounts[szKey] = cntVal;
+                            });
+
+                            let qtyPerCtn = parseInt(row[16] || row[15] || row[14]);
+                            if (isNaN(qtyPerCtn)) {
+                                qtyPerCtn = Object.values(sizeCounts).reduce((a, b) => a + b, 0);
+                            }
+
+                            const activeSizes = Object.keys(sizeCounts);
+                            const isMixed = activeSizes.length > 1;
+
+                            if (isMixed) {
+                                const sizeBreakdownStr = "(" + activeSizes.map(s => `${s}/${sizeCounts[s]}`).join(", ") + ")";
+                                for (let ctn = ctnStart; ctn <= ctnEnd; ctn++) {
+                                    combinedWorkbookData["2.MIXED"].push({
+                                        "CARTON": ctn,
+                                        "OF CARTON": fileTotalCartons,
+                                        "PO": poNo,
+                                        "STYLE": style,
+                                        "COLOR CODE": currentColor,
+                                        "SIZE": sizeBreakdownStr,
+                                        "QTY": qtyPerCtn,
+                                        "PRINT DATE": printDateStr
+                                    });
+                                }
+                            } else {
+                                const solidSize = activeSizes.length === 1 ? activeSizes[0] : "SOLID";
+                                for (let ctn = ctnStart; ctn <= ctnEnd; ctn++) {
+                                    solidRows.push({
+                                        "CARTON": ctn,
+                                        "OF CARTON": fileTotalCartons,
+                                        "PO": poNo,
+                                        "STYLE": style,
+                                        "COLOR CODE": currentColor,
+                                        "SIZE": solidSize,
+                                        "QTY": qtyPerCtn,
+                                        "PRINT DATE": printDateStr
+                                    });
+                                }
+                            }
+                        }
+
+                        if (solidRows.length > 0) {
+                            let sheetTitle = `${poNo} - ${style}`;
+                            if (combinedWorkbookData[sheetTitle]) {
+                                sheetTitle = `${poNo} - ${style} (${file.name.substring(0, 6)})`;
+                            }
+                            combinedWorkbookData[sheetTitle] = solidRows;
+                        }
+
+                        resolve();
+                    } catch (err) { reject(err); }
+                };
+                reader.onerror = (e) => reject(e);
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function renderDashboardStats() {
+            let totalCartons = 0;
+            let totalQty = 0;
+            let mixedCartonsCount = combinedWorkbookData["2.MIXED"] ? combinedWorkbookData["2.MIXED"].length : 0;
+            const totalSheets = Object.keys(combinedWorkbookData).length;
+
+            Object.values(combinedWorkbookData).forEach(rows => {
+                totalCartons += rows.length;
+                rows.forEach(r => totalQty += (parseInt(r["QTY"]) || 0));
+            });
+
+            document.getElementById('kpiTotalCartons').textContent = totalCartons.toLocaleString('id-ID');
+            document.getElementById('kpiTotalQty').textContent = totalQty.toLocaleString('id-ID');
+            document.getElementById('kpiTotalSheets').textContent = totalSheets;
+            document.getElementById('kpiMixedCartons').textContent = mixedCartonsCount.toLocaleString('id-ID');
+        }
+
+        function renderOutputSheetTabs() {
+            outputSheetTabsContainer.innerHTML = "";
+            Object.keys(combinedWorkbookData).forEach(sheetName => {
+                const btn = document.createElement('button');
+                btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border ${
+                    sheetName === currentPreviewSheet
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                }`;
+                btn.innerHTML = `<i data-lucide="table" class="w-3.5 h-3.5"></i> ${sheetName}`;
+                btn.addEventListener('click', () => switchOutputPreviewSheet(sheetName));
+                outputSheetTabsContainer.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        function switchOutputPreviewSheet(sheetName) {
+            currentPreviewSheet = sheetName;
+            renderOutputSheetTabs();
+            renderTableRows(combinedWorkbookData[sheetName] || []);
+        }
+
+        function renderTableRows(rows) {
+            tableBody.innerHTML = "";
+            document.getElementById('tableRowsCount').textContent = `Menampilkan ${rows.length} baris data pada sheet "${currentPreviewSheet}"`;
+
+            if (rows.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-400">Tidak ada data di sheet ini</td></tr>`;
+                return;
+            }
+
+            rows.forEach((row, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = idx % 2 === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/50 hover:bg-slate-100/50';
+                const isMixedFormat = String(row["SIZE"]).startsWith('(');
+
+                tr.innerHTML = `
+                    <td class="py-2.5 px-4 font-semibold text-slate-900">${row["CARTON"]}</td>
+                    <td class="py-2.5 px-4 text-slate-500">${row["OF CARTON"]}</td>
+                    <td class="py-2.5 px-4 font-mono">${row["PO"]}</td>
+                    <td class="py-2.5 px-4 font-mono">${row["STYLE"]}</td>
+                    <td class="py-2.5 px-4"><span class="px-2 py-0.5 bg-slate-100 rounded text-slate-700 font-mono">${row["COLOR CODE"]}</span></td>
+                    <td class="py-2.5 px-4 font-medium ${isMixedFormat ? 'text-amber-700 bg-amber-50/60 rounded' : 'text-slate-800'}">${row["SIZE"]}</td>
+                    <td class="py-2.5 px-4 text-right font-bold text-blue-600">${row["QTY"]}</td>
+                    <td class="py-2.5 px-4 text-center text-emerald-600 font-mono font-medium">${row["PRINT DATE"]}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function executeDownloadExcel() {
+            try {
+                if (Object.keys(combinedWorkbookData).length === 0) {
+                    alert("Tidak ada data yang dapat diunduh!");
+                    return;
+                }
+
+                const outWorkbook = XLSX.utils.book_new();
+                const sheetNames = Object.keys(combinedWorkbookData);
+
+                if (sheetNames.includes("2.MIXED")) {
+                    sheetNames.splice(sheetNames.indexOf("2.MIXED"), 1);
+                    sheetNames.unshift("2.MIXED");
+                }
+
+                sheetNames.forEach(sName => {
+                    const wsData = combinedWorkbookData[sName];
+                    const ws = XLSX.utils.json_to_sheet(wsData, {
+                        header: ["CARTON", "OF CARTON", "PO", "STYLE", "COLOR CODE", "SIZE", "QTY", "PRINT DATE"]
+                    });
+
+                    ws['!cols'] = [
+                        { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 12 },
+                        { wch: 14 }, { wch: 30 }, { wch: 10 }, { wch: 14 }
+                    ];
+
+                    XLSX.utils.book_append_sheet(outWorkbook, ws, sName);
+                });
+
+                XLSX.writeFile(outWorkbook, "DL_.xlsx");
+            } catch (err) {
+                console.error("Download Error:", err);
+                alert("Gagal mendownload file Excel: " + err.message);
+            }
+        }
+
+        function showStatus(type, message) {
+            statusArea.classList.remove('hidden');
+            if (type === 'loading') {
+                statusArea.innerHTML = `
+                    <div class="p-4 bg-blue-50 border border-blue-200 text-blue-700 rounded-2xl flex items-center gap-3 text-xs font-medium">
+                        <svg class="animate-spin h-4 w-4 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>${message}</span>
+                    </div>`;
+            } else if (type === 'error') {
+                statusArea.innerHTML = `
+                    <div class="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl flex items-center gap-3 text-xs font-medium">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+                        <span>${message}</span>
+                    </div>`;
+                lucide.createIcons();
+            }
+        }
+
+        function hideStatus() { statusArea.classList.add('hidden'); }
+
+        // ==========================================
+        // 2. GENERATOR LABEL PENGIRIMAN LOGIC
+        // ==========================================
+        let cartonData = [];
+
+        function todayISO(){
+            const d = new Date();
+            return d.toISOString().split('T')[0];
+        }
+        document.getElementById('printDate').value = todayISO();
+
+        // Susun teks baris item dari kolom terpisah: Style, Kode Color, Mixed/bukan, Size
+        function buildItemLine(row){
+            const style = (row.style || '').trim();
+            const color = (row.color || '').trim();
+            const size = (row.size || '').trim();
+            const colorPart = color ? `${color} COLOR` : '';
+            const text = row.mixed
+                ? `${style} ${colorPart} MIXED SIZE ${size}`
+                : `${style} ${colorPart} ${size ? size + ' SIZE' : ''}`;
+            return text.replace(/\s+/g, ' ').trim();
+        }
+
+        function getFirstPO(){
+            const r = cartonData.find(c => c.po);
+            return r ? String(r.po) : '';
+        }
+
+        function addCartonRow(){
+            const last = cartonData[cartonData.length - 1];
+            const lastNo = last ? parseInt(last.cartonNo) : 0;
+            cartonData.push({
+                po: last ? last.po : '',
+                cartonNo: last ? (isNaN(lastNo) ? cartonData.length + 1 : lastNo + 1) : 1,
+                ofCarton: last ? last.ofCarton : '',
+                style: last ? last.style : '',
+                color: last ? last.color : '',
+                mixed: last ? !!last.mixed : false,
+                size: last ? last.size : '',
+                qty: last ? last.qty : ''
+            });
+            renderCartonTable();
+            generateLabels();
+        }
+
+        function deleteCartonRow(index){
+            cartonData.splice(index, 1);
+            renderCartonTable();
+            generateLabels();
+        }
+
+        function clearAllCartons(){
+            if(cartonData.length === 0) return;
+            if(confirm("Apakah Anda yakin ingin menghapus semua detail carton?")){
+                cartonData = [];
+                renderCartonTable();
+                generateLabels();
+            }
+        }
+
+        function updateCarton(i, field, value){
+            if(!cartonData[i]) return;
+            cartonData[i][field] = value;
+            generateLabels();
+        }
+
+        function toggleCartonMixed(i, checked){
+            cartonData[i].mixed = checked;
+            renderCartonTable();
+            generateLabels();
+        }
+
+        function parseTargetCartons(targetStr, totalCartons){
+            const target = targetStr.trim().toLowerCase();
+            const indices = new Set();
+
+            if(target === '' || target === 'semua' || target === 'all'){
+                for(let i = 0; i < totalCartons; i++) indices.add(i);
+                return Array.from(indices);
+            }
+
+            const parts = target.split(',');
+            parts.forEach(part => {
+                part = part.trim();
+                if(part.includes('-')){
+                    const range = part.split('-').map(n => parseInt(n.trim(), 10));
+                    if(range.length === 2 && !isNaN(range[0]) && !isNaN(range[1])){
+                        const start = Math.min(range[0], range[1]);
+                        const end = Math.max(range[0], range[1]);
+                        for(let i = start; i <= end; i++){
+                            if(i >= 1 && i <= totalCartons) indices.add(i - 1);
+                        }
+                    }
+                } else {
+                    const num = parseInt(part, 10);
+                    if(!isNaN(num) && num >= 1 && num <= totalCartons){
+                        indices.add(num - 1);
+                    }
+                }
+            });
+
+            return Array.from(indices);
+        }
+
+        function renderCartonTable(){
+            const body = document.getElementById('cartonTableBody');
+            if(cartonData.length === 0){
+                body.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#888; padding:12px;">Detail carton kosong. Tarik data dari converter terlebih dahulu.</td></tr>`;
+                return;
+            }
+            let html = '';
+            cartonData.forEach((row, i) => {
+                html += `
+                <tr>
+                    <td style="text-align:center; font-weight:bold;">${i+1}</td>
+                    <td><input type="text" value="${escapeHtml(String(row.po || ''))}" oninput="updateCarton(${i},'po',this.value)"></td>
+                    <td><input type="text" value="${escapeHtml(String(row.style || ''))}" oninput="updateCarton(${i},'style',this.value)"></td>
+                    <td><input type="text" value="${escapeHtml(String(row.color || ''))}" oninput="updateCarton(${i},'color',this.value)"></td>
+                    <td style="text-align:center;"><input type="checkbox" style="width:18px; height:18px;" ${row.mixed ? 'checked' : ''} onchange="toggleCartonMixed(${i}, this.checked)"></td>
+                    <td><input type="text" class="in-size" title="${escapeHtml(String(row.size || ''))}" value="${escapeHtml(String(row.size || ''))}" placeholder="${row.mixed ? '(SM/6, XL/6, MD/5)' : 'MD'}" oninput="updateCarton(${i},'size',this.value)"></td>
+                    <td><input type="number" value="${escapeHtml(String(row.qty ?? ''))}" oninput="updateCarton(${i},'qty',this.value)"></td>
+                </tr>`;
+            });
+            body.innerHTML = html;
+        }
+
+        function escapeHtml(str){
+            return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+
+        function toggleBorder(){
+            document.getElementById('preview').classList.toggle('show-border', document.getElementById('borderToggle').checked);
+        }
+
+        function autoFitText(){
+            document.querySelectorAll('.item-line-container').forEach(container => {
+                const textSpan = container.querySelector('.item-line-text');
+                if(!textSpan) return;
+                textSpan.style.transform = 'scaleX(1)';
+                const containerWidth = container.clientWidth;
+                const textWidth = textSpan.scrollWidth;
+                if(textWidth > containerWidth){
+                    textSpan.style.transform = `scaleX(${containerWidth / textWidth})`;
+                }
+            });
+
+            document.querySelectorAll('.lbl-text-from-line').forEach(line => {
+                line.style.transform = 'scaleX(1)';
+                const parentWidth = line.parentElement.clientWidth;
+                const lineWidth = line.scrollWidth;
+                if(lineWidth > parentWidth){
+                    line.style.transform = `scaleX(${(parentWidth - 2) / lineWidth})`;
+                }
+            });
+        }
+
+        // ----- Modal edit pengirim / penerima / tanggal -----
+        function openAddrModal(focusId){
+            document.getElementById('addrModal').classList.add('active');
+            const el = document.getElementById(focusId || 'fromAddr');
+            if(el) setTimeout(() => el.focus(), 30);
+        }
+        function closeAddrModal(){
+            document.getElementById('addrModal').classList.remove('active');
+        }
+        function updateAddrSummary(){
+            const fromLines = document.getElementById('fromAddr').value.split('\n').filter(l => l.trim());
+            const toLines = document.getElementById('toAddr').value.split('\n').filter(l => l.trim());
+            const fmt = lines => lines.length
+                ? `<b>${escapeHtml(lines[0])}</b>\n${escapeHtml(lines.slice(1).join(', '))}`
+                : '<span style="color:#94a3b8;">(kosong - klik untuk isi)</span>';
+            document.getElementById('sumFrom').innerHTML = fmt(fromLines);
+            document.getElementById('sumTo').innerHTML = fmt(toLines);
+            const d = document.getElementById('printDate').value;
+            document.getElementById('sumDate').textContent = d ? d.split('-').reverse().join('/') : '-';
+        }
+
+        // ----- Zoom preview (hanya tampilan layar) -----
+        let previewAutoFit = false;
+        let previewZoom = 0.8;
+        function applyPreviewZoom(z){
+            previewZoom = Math.min(2.4, Math.max(0.6, z));
+            document.getElementById('preview').style.zoom = previewZoom;
+            document.getElementById('zoomPct').textContent = Math.round(previewZoom * 100) + '%';
+            setTimeout(autoFitText, 30);
+        }
+        function fitPreviewZoom(force){
+            if(force) previewAutoFit = true;
+            if(!previewAutoFit) return;
+            const wrap = document.getElementById('previewWrap');
+            if(!wrap || wrap.clientWidth === 0) return;
+            const avail = wrap.clientWidth - 40 - 10; // padding + ruang scrollbar
+            applyPreviewZoom(Math.round((avail / 384) * 20) / 20); // 4in = 384px, langkah 5%
+        }
+        function changePreviewZoom(delta){
+            previewAutoFit = false;
+            applyPreviewZoom(Math.round((previewZoom + delta) * 100) / 100);
+        }
+        window.addEventListener('resize', () => fitPreviewZoom());
+        document.addEventListener('keydown', e => { if(e.key === 'Escape') closeAddrModal(); });
+
+        function generateLabels(){
+            updateAddrSummary();
+            const fromLines = document.getElementById('fromAddr').value.split('\n');
+            let fromFormattedHTML = '';
+            fromLines.forEach(line => {
+                if(line.trim()){
+                    fromFormattedHTML += `<span class="lbl-text-from-line">${escapeHtml(line)}</span>`;
+                }
+            });
+
+            // Tiap baris TO satu baris penuh (tidak turun), otomatis dipadatkan bila lebih lebar dari kolom
+            let toFormattedHTML = '';
+            document.getElementById('toAddr').value.split('\n').forEach(line => {
+                if(line.trim()){
+                    toFormattedHTML += `<span class="lbl-text-from-line">${escapeHtml(line)}</span>`;
+                }
+            });
+
+            const totalCarton = cartonData.length;
+            const printDate = document.getElementById('printDate').value.replace(/-/g, '/');
+
+            const poCountLbl = new Set(cartonData.map(c => c.po || '-')).size;
+            document.getElementById('countLabel').textContent = `${totalCarton} Label dibuat (${poCountLbl} PO)`;
+
+            if(totalCarton === 0){
+                document.getElementById('preview').innerHTML = `<div class="empty-msg">Tidak ada label untuk ditampilkan.<br>Tarik data dari converter terlebih dahulu.</div>`;
+                return;
+            }
+
+            let html = '';
+            cartonData.forEach((row, i) => {
+                html += `
+                <div class="label-sheet" data-index="${i}">
+                    <div class="label-grid">
+                        <div class="lbl-cell tall">
+                            <div class="lbl-title">FROM :</div>
+                            <div class="lbl-text-from">${fromFormattedHTML}</div>
+                        </div>
+                        <div class="lbl-cell right tall">
+                            <div class="lbl-title">TO :</div>
+                            <div class="lbl-text-to">${toFormattedHTML}</div>
+                        </div>
+                    </div>
+                    <div class="label-grid">
+                        <div class="postal-row">
+                            <div class="lbl-title">Ship to Postal Code</div>
+                            <p class="lbl-text-from" style="text-align:center;">&nbsp;</p>
+                        </div>
+                        <div class="carrier-row">
+                            <div><b>CARRIER :</b></div>
+                            <div><b>ASN# :</b></div>
+                            <div><b>PRO# :</b></div>
+                            <div><b>BL# :</b></div>
+                        </div>
+                    </div>
+                    <div class="po-row">
+                        <span>PO : ${escapeHtml(String(row.po || ''))}</span>
+                        <span>CARTON : ${escapeHtml(String(row.cartonNo || i+1))} OF ${escapeHtml(String(row.ofCarton || totalCarton))}</span>
+                    </div>
+                    <div class="item-block">
+                        <div class="item-line-container">
+                            <span class="item-line-text">${escapeHtml(buildItemLine(row))}</span>
+                        </div>
+                        <div class="qty">QTY : ${escapeHtml(String(row.qty))}</div>
+                    </div>
+                    <div class="filler"></div>
+                    <div class="footer-row">label print date : ${escapeHtml(printDate)}</div>
+                </div>`;
+            });
+
+            document.getElementById('preview').innerHTML = html;
+            setTimeout(autoFitText, 50);
+        }
+
+
+        /* CETAK LABEL: dirender di iframe terisolasi agar hasil cetak = 4x6 inch murni */
+        function printLabels(){
+            if(cartonData.length === 0){
+                alert("Tidak ada label untuk dicetak!");
+                return;
+            }
+            const sheets = document.querySelectorAll('#preview .label-sheet');
+            if(!sheets.length){ generateLabels(); }
+
+            const baseCss = document.querySelector('style').textContent
+                .replace(/@import\s+url\([^)]*\)\s*;/g, '')
+                .replace(/@media print\s*\{[\s\S]*$/, '');
+            const showBorder = document.getElementById('borderToggle').checked;
+
+            const printCss = `
+                :root { --ink:#111; --line:#111; --paper:#fff; --panel:#f4f5f7; }
+                *, *::before, *::after { box-sizing: border-box; }
+                html, body { margin: 0; padding: 0; background: #fff; }
+                body { font-family: "Microsoft Sans Serif", Arial, sans-serif; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                p, h1, h2, h3 { margin: 0; }
+                @page { size: 4in 6in; margin: 0; }
+                .label-sheet {
+                    width: 4in !important; height: 6in !important; margin: 0 !important;
+                    box-shadow: none !important; overflow: hidden;
+                    break-after: page; page-break-after: always;
+                    ${showBorder ? 'border: 1px solid #111 !important;' : 'border: none !important;'}
+                }
+                .label-sheet:last-child { break-after: auto; page-break-after: auto; }
+            `;
+
+            let sheetsHtml = '';
+            document.querySelectorAll('#preview .label-sheet').forEach(sh => {
+                const c = sh.cloneNode(true);
+                c.querySelectorAll('[style*="transform"]').forEach(el => el.style.transform = '');
+                sheetsHtml += c.outerHTML;
+            });
+
+            const old = document.getElementById('printFrame');
+            if(old) old.remove();
+            const iframe = document.createElement('iframe');
+            iframe.id = 'printFrame';
+            iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+            document.body.appendChild(iframe);
+
+            const doc = iframe.contentWindow.document;
+            doc.open();
+            doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Label_PO_${escapeHtml(getFirstPO())}</title>
+                <style>${baseCss}</style><style>${printCss}</style></head><body>${sheetsHtml}</body></html>`);
+            doc.close();
+
+            const fit = () => {
+                doc.querySelectorAll('.item-line-container').forEach(container => {
+                    const t = container.querySelector('.item-line-text');
+                    if(!t) return;
+                    t.style.transform = 'scaleX(1)';
+                    if(t.scrollWidth > container.clientWidth) t.style.transform = `scaleX(${container.clientWidth / t.scrollWidth})`;
+                });
+                doc.querySelectorAll('.lbl-text-from-line').forEach(line => {
+                    line.style.transform = 'scaleX(1)';
+                    const pw = line.parentElement.clientWidth;
+                    if(line.scrollWidth > pw) line.style.transform = `scaleX(${(pw - 2) / line.scrollWidth})`;
+                });
+            };
+
+            setTimeout(() => {
+                fit();
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            }, 400);
+        }
+
+        /* MODAL & PDF EXPORT AUTOMATION */
+        function openSavePdfModal(){
+            if(cartonData.length === 0){
+                alert("Tidak ada label untuk disimpan!");
+                return;
+            }
+            document.getElementById('modalTotalPdfCount').textContent = cartonData.length;
+            document.getElementById('pdfModal').classList.add('active');
+        }
+
+        function closeSavePdfModal(){
+            document.getElementById('pdfModal').classList.remove('active');
+        }
+
+        function togglePdfCustomInput(){
+            const isCustom = document.querySelector('input[name="pdfSaveRange"]:checked').value === 'custom';
+            document.getElementById('pdfCustomBox').style.display = isCustom ? 'block' : 'none';
+        }
+
+        function downloadPdfFile(){
+            const saveRangeType = document.querySelector('input[name="pdfSaveRange"]:checked').value;
+            const poNumber = getFirstPO() || 'Label';
+
+            const tempContainer = document.createElement('div');
+            const allSheets = document.querySelectorAll('#preview .label-sheet');
+
+            let selectedIndices = [];
+            if(saveRangeType === 'all'){
+                for(let i = 0; i < allSheets.length; i++) selectedIndices.push(i);
+            } else {
+                const rangeVal = document.getElementById('pdfRangeInput').value;
+                selectedIndices = parseTargetCartons(rangeVal, cartonData.length);
+                if(selectedIndices.length === 0){
+                    alert('Format nomor carton tidak valid!');
+                    return;
+                }
+            }
+
+            selectedIndices.forEach(index => {
+                if(allSheets[index]){
+                    const clone = allSheets[index].cloneNode(true);
+                    clone.style.margin = '0 auto';
+                    clone.style.boxShadow = 'none';
+                    tempContainer.appendChild(clone);
+                }
+            });
+
+            const opt = {
+                margin:       0,
+                filename:     `Label_Pengiriman_PO_${poNumber}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'in', format: [4, 6], orientation: 'portrait' }
+            };
+
+            const btn = document.getElementById('btnDownloadPdf');
+            btn.disabled = true;
+            btn.textContent = "⏳ Memproses...";
+
+            html2pdf().set(opt).from(tempContainer).save().then(() => {
+                btn.disabled = false;
+                btn.textContent = "📥 Download PDF";
+                closeSavePdfModal();
+            }).catch(err => {
+                console.error(err);
+                btn.disabled = false;
+                btn.textContent = "📥 Download PDF";
+                alert("Gagal mengunduh PDF!");
+            });
+        }
+
+        // Initialize Label Generator
+        renderCartonTable();
+        generateLabels();
+        setTimeout(fitPreviewZoom, 100);
+    </script>
 </body>
 </html>
