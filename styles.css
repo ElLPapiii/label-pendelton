@@ -1,492 +1,289 @@
-:root {
-  --ink: #111;
-  --line: #111;
-  --paper: #fff;
-  --panel: #f4f5f7;
-  --accent: #2563eb;
-  --accent-dark: #1e4fce;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  font-family: "Microsoft Sans Serif", Arial, sans-serif;
-  margin: 0;
-  padding: 0;
-  background: #e9ebef;
-  color: var(--ink);
-}
-
-.app {
-  width: 100%;
-  margin: 0;
-  padding: 16px 12px;
-}
-
-.app-header {
-  padding-left: 8px;
-}
-
-h1 {
-  font-size: 22px;
-  margin: 0 0 4px 0;
-}
-
-.sub {
-  color: #555;
-  margin: 0 0 16px 0;
-  font-size: 14px;
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: 360px 450px 1fr;
-  gap: 16px;
-  align-items: start;
-  width: 100%;
-}
-
-@media (max-width: 1200px) {
-  .layout {
-    grid-template-columns: 360px 1fr;
-  }
-  .layout > #carton-card {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 850px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-  .layout > #carton-card {
-    grid-column: auto;
-  }
-}
-
-.card {
-  background: var(--panel);
-  border-radius: 12px;
-  padding: 18px 18px 22px 18px;
-}
-
-.card h2 {
-  font-size: 14px;
-  margin: 0 0 10px 0;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  color: #333;
-}
-
-.field {
-  margin-bottom: 10px;
-}
-
-.field label {
-  display: block;
-  font-size: 12px;
-  font-weight: bold;
-  margin-bottom: 3px;
-  color: #333;
-}
-
-.field input, .field textarea, .field select {
-  width: 100%;
-  padding: 7px 8px;
-  border: 1px solid #c7cad1;
-  border-radius: 6px;
-  font-size: 13px;
-  font-family: "Microsoft Sans Serif", Arial, sans-serif;
-  background: #fff;
-}
-
-.field textarea {
-  resize: vertical;
-  min-height: 52px;
-}
-
-.row2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.divider {
-  border: none;
-  border-top: 1px solid #d7d9df;
-  margin: 14px 0;
-}
-
-.btn {
-  display: inline-block;
-  padding: 9px 12px;
-  border-radius: 8px;
-  border: none;
-  font-size: 12px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.btn-primary {
-  background: var(--accent);
-  color: #fff;
-  width: 100%;
-  font-size: 13px;
-}
-
-.btn-primary:hover {
-  background: var(--accent-dark);
-}
-
-.btn-secondary {
-  background: #fff;
-  border: 1px solid #c7cad1;
-  color: #222;
-}
-
-.btn-secondary:hover {
-  background: #f0f1f4;
-}
-
-.btn-success {
-  background: #16a34a;
-  color: #fff;
-}
-
-.btn-success:hover {
-  background: #15803d;
-}
-
-.btn-danger {
-  background: #ef4444;
-  color: #fff;
-  border: none;
-  padding: 4px 8px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.btn-danger:hover {
-  background: #dc2626;
-}
-
-.mode-switch {
-  display: flex;
-  background: #e2e5ec;
-  padding: 3px;
-  border-radius: 8px;
-  margin-bottom: 12px;
-}
-
-.mode-switch button {
-  flex: 1;
-  padding: 6px;
-  border: none;
-  background: transparent;
-  font-size: 12px;
-  font-weight: bold;
-  cursor: pointer;
-  border-radius: 6px;
-  color: #555;
-}
-
-.mode-switch button.active {
-  background: #fff;
-  color: var(--accent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-  gap: 8px;
-}
-
-.toolbar-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.toolbar .count {
-  font-size: 13px;
-  color: #444;
-}
-
-.preview-wrap {
-  background: #d9dbe0;
-  border-radius: 12px;
-  padding: 20px;
-  max-height: 80vh;
-  overflow: auto;
-  width: 100%;
-}
-
-/* UKURAN LABEL 4x6 INCH & FONT MICROSOFT SANS SERIF */
-.label-sheet {
-  background: var(--paper);
-  width: 4in;
-  height: 6in;
-  box-sizing: border-box;
-  margin: 0 auto 24px auto;
-  padding: 0.2in 0.25in;
-  border: none;
-  font-family: "Microsoft Sans Serif", Arial, sans-serif;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
-  page-break-after: always;
-}
-
-.label-sheet:last-child {
-  margin-bottom: 0;
-}
-
-.label-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  flex-shrink: 0;
-}
-
-.lbl-cell {
-  padding: 2px 4px 6px 0;
-  border-bottom: 1px solid var(--line);
-  overflow: hidden;
-}
-
-.lbl-cell.right {
-  border-left: 1px solid var(--line);
-  padding-left: 8px;
-}
-
-.lbl-cell.tall {
-  height: 1.05in;
-}
-
-.lbl-title {
-  font-size: 11px;
-  font-weight: bold;
-  margin: 0 0 2px 0;
-}
-
-.lbl-text-from {
-  font-size: 12px;
-  line-height: 1.2;
-  margin: 0;
-}
-
-.lbl-text-from-line {
-  white-space: nowrap;
-  display: block;
-  transform-origin: left center;
-}
-
-.lbl-text-to {
-  font-size: 13px;
-  line-height: 1.22;
-  white-space: pre-line;
-  margin: 0;
-  word-break: break-word;
-}
-
-.postal-row {
-  padding: 5px 8px 4px 0;
-  border-bottom: 1px solid var(--line);
-  height: 1.02in;
-}
-
-.postal-row .lbl-title {
-  text-align: center;
-  font-weight: normal;
-  font-size: 12px;
-}
-
-.carrier-row {
-  padding: 5px 8px;
-  border-left: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  height: 1.02in;
-}
-
-.carrier-row div {
-  font-size: 11px;
-  margin-bottom: 1px;
-}
-
-.po-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 2px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
-  font-weight: bold;
-  flex-shrink: 0;
-}
-
-.item-block {
-  padding: 8px 0 4px 0;
-  font-size: 13px;
-  font-weight: bold;
-  flex-shrink: 0;
-}
-
-.item-line-container {
-  width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.item-line-text {
-  display: inline-block;
-  white-space: nowrap;
-  transform-origin: left center;
-}
-
-.item-block .qty {
-  margin-top: 4px;
-  font-size: 13px;
-}
-
-.filler {
-  flex: 1 1 auto;
-}
-
-.footer-row {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding: 4px 0;
-  text-align: right;
-  font-size: 11.5px;
-  flex-shrink: 0;
-}
-
-#preview.show-border .label-sheet {
-  border: 1px solid var(--line);
-}
-
-.carton-table-wrap {
-  max-height: 65vh;
-  overflow: auto;
-  border-radius: 8px;
-  border: 1px solid #d7d9df;
-}
-
-table.carton-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-  background: #fff;
-}
-
-table.carton-table th {
-  position: sticky;
-  top: 0;
-  background: #eef0f3;
-  text-align: left;
-  padding: 8px;
-  font-size: 11px;
-  border-bottom: 1px solid #d7d9df;
-}
-
-table.carton-table td {
-  padding: 4px 6px;
-  border-bottom: 1px solid #eceef1;
-}
-
-table.carton-table input {
-  width: 100%;
-  padding: 5px;
-  border: 1px solid #c7cad1;
-  border-radius: 4px;
-  font-size: 12px;
-}
-
-.empty-msg {
-  text-align: center;
-  padding: 40px 20px;
-  color: #777;
-  font-size: 14px;
-}
-
-/* MODAL STYLES */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: none;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
-}
-
-.modal-overlay.active {
-  display: flex;
-}
-
-.modal-card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 20px;
-  width: 400px;
-  max-width: 90%;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-}
-
-.modal-card h3 {
-  margin: 0 0 12px 0;
-  font-size: 16px;
-}
-
-.modal-options {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.modal-options label {
-  font-size: 13px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-@media print {
-  @page {
-    size: 4in 6in;
-    margin: 0;
-  }
-  body {
-    background: #fff;
-  }
-  .app-header, .layout > .card, .toolbar, #carton-card, .modal-overlay {
-    display: none !important;
-  }
-  .preview-wrap {
-    background: #fff;
-    padding: 0;
-    max-height: none;
-    overflow: visible;
-    width: auto;
-  }
-  .label-sheet {
-    border: none;
-    width: 4in;
-    height: 6in;
-    box-shadow: none;
-    page-break-after: always;
-    margin: 0;
-  }
-  .label-sheet.print-hide {
-    display: none !important;
-  }
-}
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    :root {
+        --ink: #111;
+        --line: #111;
+        --paper: #fff;
+        --panel: #f4f5f7;
+        --accent: #2563eb;
+        --accent-dark: #1e4fce;
+    }
+
+    body {
+        font-family: 'Inter', sans-serif;
+    }
+
+    /* Styles Specific to Label Generator */
+    .label-generator-font {
+        font-family: "Microsoft Sans Serif", Arial, sans-serif;
+    }
+
+    .drag-over {
+        border-color: #2563eb !important;
+        background-color: #eff6ff !important;
+    }
+
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+
+    /* Label Generator Component Styles */
+    .lbl-card {
+        background: var(--panel);
+        border-radius: 12px;
+        padding: 18px 18px 22px 18px;
+    }
+    .lbl-card h2 {
+        font-size: 14px;
+        margin: 0 0 10px 0;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: #333;
+        font-weight: 700;
+    }
+    .lbl-field { margin-bottom: 10px; }
+    .lbl-field label {
+        display: block;
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 3px;
+        color: #333;
+    }
+    .lbl-field input, .lbl-field textarea, .lbl-field select {
+        width: 100%;
+        padding: 7px 8px;
+        border: 1px solid #c7cad1;
+        border-radius: 6px;
+        font-size: 13px;
+        font-family: "Microsoft Sans Serif", Arial, sans-serif;
+        background: #fff;
+    }
+    .lbl-field textarea { resize: vertical; min-height: 52px; }
+    .lbl-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .lbl-divider { border: none; border-top: 1px solid #d7d9df; margin: 14px 0; }
+
+    .lbl-btn {
+        display: inline-block;
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: none;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .lbl-btn-primary { background: var(--accent); color: #fff; width: 100%; font-size: 13px; }
+    .lbl-btn-primary:hover { background: var(--accent-dark); }
+    .lbl-btn-secondary { background: #fff; border: 1px solid #c7cad1; color: #222; }
+    .lbl-btn-secondary:hover { background: #f0f1f4; }
+    .lbl-btn-success { background: #16a34a; color: #fff; }
+    .lbl-btn-success:hover { background: #15803d; }
+    .lbl-btn-danger {
+        background: #ef4444;
+        color: #fff;
+        border: none;
+        padding: 4px 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+    }
+    .lbl-btn-danger:hover { background: #dc2626; }
+
+    .lbl-mode-switch {
+        display: flex;
+        background: #e2e5ec;
+        padding: 3px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+    }
+    .lbl-mode-switch button {
+        flex: 1;
+        padding: 6px;
+        border: none;
+        background: transparent;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+        border-radius: 6px;
+        color: #555;
+    }
+    .lbl-mode-switch button.active {
+        background: #fff;
+        color: var(--accent);
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .lbl-preview-wrap {
+        background: #d9dbe0;
+        border-radius: 12px;
+        padding: 20px;
+        max-height: calc(100vh - 200px);
+        min-height: 300px;
+        overflow: auto;
+        width: 100%;
+    }
+    /* Zoom hanya di area preview (label asli untuk cetak/PDF tetap 4x6 inch) */
+    #preview { zoom: 0.8; }
+
+    /* Bar Pengirim & Penerima (klik untuk edit) */
+    .addr-bar {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 10px;
+        display: grid;
+        grid-template-columns: 1fr 1fr auto auto;
+        gap: 10px;
+        align-items: stretch;
+    }
+    .addr-box {
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 7px 10px;
+        cursor: pointer;
+        transition: border-color .15s, background-color .15s;
+        min-width: 0;
+    }
+    .addr-box:hover { border-color: var(--accent); background: #eff6ff; }
+    .addr-box .addr-cap { font-size: 10px; font-weight: 700; letter-spacing: .05em; color: #64748b; text-transform: uppercase; margin-bottom: 2px; }
+    .addr-box .addr-val {
+        font-size: 12px; line-height: 1.3; color: #0f172a; white-space: pre-line;
+        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .addr-box .addr-val b { font-weight: 700; }
+    .zoom-ctl { display: inline-flex; align-items: center; gap: 2px; background: #fff; border: 1px solid #c7cad1; border-radius: 8px; padding: 2px; }
+    .zoom-ctl button { border: none; background: transparent; width: 26px; height: 26px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; color: #222; }
+    .zoom-ctl button:hover { background: #f0f1f4; }
+    .zoom-ctl .zoom-pct { font-size: 11px; font-weight: bold; min-width: 40px; text-align: center; }
+    @media (max-width: 900px) {
+        .addr-bar { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* UKURAN LABEL 4x6 INCH & FONT MICROSOFT SANS SERIF */
+    .label-sheet {
+        background: var(--paper);
+        width: 4in;
+        height: 6in;
+        box-sizing: border-box;
+        margin: 0 auto 24px auto;
+        padding: 0.2in 0.25in;
+        border: none;
+        font-family: "Microsoft Sans Serif", Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 2px 6px rgba(0,0,0,.25);
+        page-break-after: always;
+    }
+    .label-sheet:last-child { margin-bottom: 0; }
+    
+    .label-grid { display: grid; grid-template-columns: 1fr 1fr; flex-shrink: 0; }
+    
+    .lbl-cell { padding: 2px 4px 6px 0; border-bottom: 1px solid var(--line); overflow: hidden; }
+    .lbl-cell.right { border-left: 1px solid var(--line); padding-left: 8px; }
+    
+    .lbl-cell.tall { height: 1.05in; } 
+    .lbl-title { font-size: 11px; font-weight: bold; margin: 0 0 2px 0; }
+    
+    .lbl-text-from { font-size: 12px; line-height: 1.2; margin: 0; }
+    .lbl-text-from-line { white-space: nowrap; display: block; transform-origin: left center; }
+    
+    .lbl-text-to {
+        font-size: 13px;
+        line-height: 1.22;
+        margin: 0;
+    }
+
+    .postal-row { padding: 5px 8px 4px 0; border-bottom: 1px solid var(--line); height: 1.02in; }
+    .postal-row .lbl-title { text-align: center; font-weight: normal; font-size: 12px; }
+    
+    .carrier-row { padding: 5px 8px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); height: 1.02in; }
+    .carrier-row div { font-size: 11px; margin-bottom: 1px; }
+    
+    .po-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 2px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+        font-weight: bold;
+        flex-shrink: 0;
+    }
+
+    .item-block { padding: 8px 0 4px 0; font-size: 13px; font-weight: bold; flex-shrink: 0; }
+    .item-line-container { width: 100%; overflow: hidden; white-space: nowrap; }
+    .item-line-text { display: inline-block; white-space: nowrap; transform-origin: left center; }
+    
+    .item-block .qty { margin-top: 4px; font-size: 13px; }
+    .filler { flex: 1 1 auto; }
+    
+    .footer-row { 
+        border-top: 1px solid var(--line); 
+        border-bottom: 1px solid var(--line); 
+        padding: 4px 0; 
+        text-align: right; 
+        font-size: 11.5px; 
+        flex-shrink: 0; 
+    }
+    #preview.show-border .label-sheet { border: 1px solid var(--line); }
+
+    .carton-table-wrap {
+        max-height: calc(100vh - 250px);
+        min-height: 240px;
+        overflow: auto;
+        border-radius: 8px;
+        border: 1px solid #d7d9df;
+    }
+    table.carton-table { width: 100%; min-width: 560px; table-layout: fixed; border-collapse: collapse; font-size: 13px; background: #fff; }
+    table.carton-table th { position: sticky; top: 0; z-index: 1; background: #eef0f3; text-align: left; padding: 9px 8px; font-size: 11px; border-bottom: 1px solid #d7d9df; }
+    table.carton-table td { padding: 4px 5px; border-bottom: 1px solid #eceef1; }
+    table.carton-table input[type="text"], table.carton-table input[type="number"], table.carton-table input:not([type]) { width: 100%; padding: 7px 8px; border: 1px solid #c7cad1; border-radius: 5px; font-size: 13px; background: #fff; }
+    table.carton-table input:focus { outline: 2px solid #93b4f8; border-color: var(--accent); }
+    table.carton-table input.in-size { min-width: 0; }
+
+    .empty-msg { text-align: center; padding: 40px 20px; color: #777; font-size: 14px; }
+
+    /* Modal Styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        width: 400px;
+        max-width: 90%;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal-card.wide { width: 620px; max-height: 90vh; overflow: auto; }
+
+    /* Print Media Styles (fallback bila user menekan Ctrl+P) */
+    @media print {
+        @page { size: 4in 6in; margin: 0; }
+        html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; min-height: 0 !important; display: block !important; }
+        #preview { zoom: 1 !important; }
+        body * { visibility: hidden !important; }
+        #preview, #preview * { visibility: visible !important; }
+        #preview { position: absolute !important; left: 0; top: 0; width: 4in !important; background: #fff !important; padding: 0 !important; margin: 0 !important; max-height: none !important; overflow: visible !important; border-radius: 0 !important; }
+        .label-sheet { border: none !important; width: 4in !important; height: 6in !important; box-shadow: none !important; margin: 0 !important; break-after: page; page-break-after: always; }
+        .label-sheet:last-child { break-after: auto; page-break-after: auto; }
+    }
