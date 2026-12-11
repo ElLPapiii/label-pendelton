@@ -1,4 +1,4 @@
-    // ==========================================
+// ==========================================
     // 0. TAB NAVIGATION & INTEGRATION LOGIC
     // ==========================================
     function switchMainTab(tab) {
@@ -888,9 +888,8 @@
         const sheets = document.querySelectorAll('#preview .label-sheet');
         if(!sheets.length){ generateLabels(); }
 
-        const baseCss = document.querySelector('style').textContent
-            .replace(/@import\s+url\([^)]*\)\s*;/g, '')
-            .replace(/@media print\s*\{[\s\S]*$/, '');
+        // CSS label dimuat dari styles.css lewat <link> (bukan dari tag <style>)
+        const cssUrl = new URL('styles.css', document.baseURI).href;
         const showBorder = document.getElementById('borderToggle').checked;
 
         const printCss = `
@@ -926,7 +925,15 @@
         const doc = iframe.contentWindow.document;
         doc.open();
         doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Label_PO_${escapeHtml(getFirstPO())}</title>
-            <style>${baseCss}</style><style>${printCss}</style></head><body>${sheetsHtml}</body></html>`);
+            <link rel="stylesheet" href="${cssUrl}">
+            <style>${printCss}
+                /* styles.css punya @media print yang menyembunyikan semua elemen kecuali #preview.
+                   Di iframe tidak ada #preview, jadi harus dibatalkan. */
+                @media print {
+                    html, body { display: block !important; }
+                    body * { visibility: visible !important; }
+                }
+            </style></head><body>${sheetsHtml}</body></html>`);
         doc.close();
 
         const fit = () => {
@@ -943,11 +950,22 @@
             });
         };
 
-        setTimeout(() => {
+        let printed = false;
+        const runPrint = () => {
+            if(printed) return;
+            printed = true;
             fit();
             iframe.contentWindow.focus();
             iframe.contentWindow.print();
-        }, 400);
+        };
+
+        // tunggu styles.css selesai dimuat, baru ukur teks dan cetak
+        const linkEl = doc.querySelector('link[rel="stylesheet"]');
+        if(linkEl){
+            linkEl.onload = () => setTimeout(runPrint, 200);
+            linkEl.onerror = () => setTimeout(runPrint, 200);
+        }
+        setTimeout(runPrint, 3000); // cadangan bila CSS/font lambat dimuat
     }
 
     /* MODAL & PDF EXPORT AUTOMATION */
